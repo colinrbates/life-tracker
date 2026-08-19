@@ -41,6 +41,8 @@ input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink)}
 /* header */
 header{padding:18px 2px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px}
 h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.01em}
+#logoHome{cursor:pointer;border-radius:7px}
+#logoHome:hover{opacity:.75}
 h1 span{color:var(--accent)}
 .hdr-actions{display:flex;gap:6px}
 .hdr-actions button{background:none;border:none;color:var(--ink-faint);font-size:13px;padding:4px 6px;border-radius:6px}
@@ -394,7 +396,7 @@ table.sheet{border-collapse:collapse;width:100%;min-width:1080px;font-size:13px}
 
 <div class="wrap" id="app">
   <header>
-    <h1>Life <span>Tracker</span></h1>
+    <h1 id="logoHome" role="button" tabindex="0" title="Back to Today">Life <span>Tracker</span></h1>
     <div class="hdr-actions">
       <span id="syncDot" class="sync">· local</span>
       <button id="themeBtn" aria-label="Toggle theme">◐</button>
@@ -2632,6 +2634,9 @@ document.getElementById('signOut').onclick = async ()=>{
 };
 
 /* ===== go ===== */
+const goHome = ()=>{ tab='today'; pushNav(); render(); window.scrollTo(0,0); };
+document.getElementById('logoHome').onclick = goHome;
+document.getElementById('logoHome').onkeydown = e=>{ if(e.key==='Enter') goHome(); };
 const h0 = location.hash.slice(1);
 if(TABS.some(([k])=>k===h0)) tab = h0;
 try{ history.replaceState({tab, bNode:null, reviewStep:1}, '', '#'+tab); }catch(e){}
