@@ -786,7 +786,7 @@ window.addEventListener('popstate', e=>{
   else { tab = 'today'; bNode = null; }
   render(); window.scrollTo(0,0);
 });
-const TABS = [['today','Today'],['tree','Tree'],['browse','Browse'],['sheet','Sheet'],['songs','Songs'],['habits','Recurring'],['triage','Triage'],['done','Done']];
+const TABS = [['today','Today'],['tree','Tree'],['browse','Browse'],['sheet','Sheet'],['habits','Recurring'],['triage','Triage'],['done','Done']];
 function isStandalone(){
   return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
     || window.navigator.standalone === true;
@@ -908,7 +908,7 @@ function openWaiting(i){
 /* ===== views ===== */
 function render(){
   renderTabs();
-  document.getElementById('capture').style.display = ['today','sheet','songs','tree','triage','done','review'].includes(tab) ? 'none' : '';
+  document.getElementById('capture').style.display = ['today','sheet','tree','triage','done','review'].includes(tab) ? 'none' : '';
   const v = document.getElementById('view');
   if(tab==='today') v.innerHTML = viewToday();
   if(tab==='triage') v.innerHTML = viewTriage();
@@ -917,7 +917,6 @@ function render(){
   if(tab==='done') v.innerHTML = viewDone();
   if(tab==='tree') v.innerHTML = viewTree();
   if(tab==='sheet') v.innerHTML = viewSheet();
-  if(tab==='songs') v.innerHTML = viewSongs();
   if(tab==='review') v.innerHTML = viewReview();
   bindCards(v);
   if(tab==='triage') bindTriage(v);
@@ -926,7 +925,6 @@ function render(){
   if(tab==='today') bindQuick(v);
   if(tab==='tree') bindTree(v);
   if(tab==='sheet') bindSheet(v);
-  if(tab==='songs') bindSongs(v);
   if(tab==='review') bindReview(v);
   bindRealmChips(v);
   bindBanners(v);
