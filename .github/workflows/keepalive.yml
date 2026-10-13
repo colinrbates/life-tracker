@@ -1,14 +1,20 @@
 name: Supabase keep-alive
 
-# Free-tier Supabase pauses projects after ~7 days without DATABASE
-# activity — service health checks don't count. This calls a tiny RPC
-# that writes a timestamp to public.heartbeat, so the database itself
-# registers activity daily. The key is the publishable (public) one.
+# Two timers, both handled here:
+# 1. Supabase free tier pauses projects after ~7 days without DATABASE
+#    activity — the RPC below writes a timestamp daily so it never sleeps.
+# 2. GitHub disables scheduled workflows after 60 days without repository
+#    activity — the enable call below resets that timer on every run, so
+#    this workflow keeps itself alive with no commits needed.
+# The apikey is the publishable (public) key — safe in a repo by design.
 
 on:
   schedule:
     - cron: "0 8 * * *" # daily, 08:00 UTC
   workflow_dispatch: {}
+
+permissions:
+  actions: write
 
 jobs:
   ping:
@@ -21,3 +27,7 @@ jobs:
             -H "Content-Type: application/json" -d '{}' \
             "https://lhpriysnnnyuyrdlstdm.supabase.co/rest/v1/rpc/keepalive")
           echo "Heartbeat written: $beat"
+      - name: Reset GitHub's 60-day disable timer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/keepalive.yml/enable"
