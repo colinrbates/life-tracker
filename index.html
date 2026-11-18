@@ -977,7 +977,7 @@ function qRowHTML(q, first, last){
     ${!q.done && qEditId===q.id
       ? `<input class="q-edit-in" data-qeditin value="${esc(q.text)}">`
       : `<span class="q-text" ${q.done?'':'data-qedit role="button" tabindex="0" title="Tap to edit"'}>${esc(q.text)}</span>`}
-    <span class="q-btns">${q.done?'':`<button class="q-btn" data-qmv="-1" ${first?'disabled':''} aria-label="Move up">↑</button><button class="q-btn" data-qmv="1" ${last?'disabled':''} aria-label="Move down">↓</button><button class="q-btn" data-qpromote title="Turn into a full tracked item" aria-label="File as a tracked task">↗</button>`}<button class="q-btn" data-qdel aria-label="Delete">✕</button></span>
+    <span class="q-btns">${q.done?'':`<button class="q-btn" data-qtop ${first?'disabled':''} title="Move to top" aria-label="Move to top">⤒</button><button class="q-btn" data-qpromote title="Turn into a full tracked item" aria-label="File as a tracked task">↗</button>`}<button class="q-btn" data-qdel aria-label="Delete">✕</button></span>
   </div>`;
 }
 let qDrafts = {}, qRename = null, qAddOpen = false, qEditId = null;
@@ -1120,14 +1120,10 @@ function bindQuick(v){
     });
     inp.addEventListener('blur', commit);
   });
-  v.querySelectorAll('[data-qmv]').forEach(b=>b.onclick=()=>{
+  v.querySelectorAll('[data-qtop]').forEach(b=>b.onclick=()=>{
     const f = findQuick(b.closest('.q-item').dataset.qid); if(!f) return;
-    const undoneIdxs = f.l.items.map((q,i)=>q.done?null:i).filter(i=>i!==null);
-    const pos = undoneIdxs.indexOf(f.idx);
-    const tgt = undoneIdxs[pos + (+b.dataset.qmv)];
-    if(tgt===undefined) return;
-    const arr = f.l.items;
-    [arr[f.idx], arr[tgt]] = [arr[tgt], arr[f.idx]];
+    f.l.items.splice(f.idx, 1);
+    f.l.items.unshift(f.q);
     save(); render();
   });
   v.querySelectorAll('[data-qdel]').forEach(b=>b.onclick=()=>{
