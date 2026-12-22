@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Goals</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<style>
+:root{
+  --ink:#1e2a26; --ink-soft:#55635d; --ink-faint:#8a958f;
+  --ground:#f4f6f3; --surface:#ffffff; --line:#dde3de; --track:#e9ede9;
+  --accent:#2e6e4e; --accent-soft:#e3efe8;
+  --series:#257de0; --grid:#e7e7e7;
+  --good:#0aac23; --warn:#fbb315; --crit:#dc3c3d;
+  --h0:#e9ede9; --h1:#b6d5f8; --h2:#6aabf1; --h3:#257de0; --h4:#0f4a96;
+  --radius:10px;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --ink:#e4eae6; --ink-soft:#a3b0a9; --ink-faint:#6f7a74;
+    --ground:#141a17; --surface:#1d2420; --line:#2c352f; --track:#2a322d;
+    --accent:#5fae87; --accent-soft:#23342b;
+    --series:#338ced; --grid:#303030;
+    --h0:#2a322d; --h1:#0f4a96; --h2:#1b64be; --h3:#338ced; --h4:#9dc8f7;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{background:var(--ground);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button{font-family:inherit;font-size:inherit;cursor:pointer;color:inherit}
+input,select,textarea{font-family:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{resize:vertical;min-height:60px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.wrap{max-width:1200px;margin:0 auto;padding:0 14px 90px}
+header{padding:18px 2px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap}
+h1{font-size:19px;margin:0;font-weight:700;letter-spacing:-.01em}
+h1 span{color:var(--accent)}
+h2{font-size:15px;margin:0 0 10px;font-weight:700}
+h3{font-size:14px;margin:0;font-weight:700}
+.hdr-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.hdr-actions button,.hdr-actions a{background:none;border:none;color:var(--ink-faint);font-size:13px;padding:4px 6px;border-radius:6px;text-decoration:none}
+.hdr-actions button:hover,.hdr-actions a:hover{color:var(--accent);background:var(--accent-soft)}
+.sync{font-size:12px;font-family:var(--mono);color:var(--ink-faint)}
+.sync.synced{color:var(--accent)}
+nav{display:flex;gap:4px;position:sticky;top:0;background:var(--ground);padding:8px 0;z-index:20;overflow-x:auto}
+nav button{flex:1;white-space:nowrap;border:1px solid var(--line);background:var(--surface);color:var(--ink-soft);padding:9px 10px;border-radius:999px;font-size:14px;font-weight:600}
+nav button.on{background:var(--ink);border-color:var(--ink);color:var(--ground)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;margin-top:12px}
+.grid{display:grid;gap:12px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
+.tile .n{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
+.tile .n small{font-size:14px;font-weight:600;color:var(--ink-soft)}
+.tile .l{font-size:12px;color:var(--ink-soft);margin-top:2px}
+.tile .s{font-size:12px;color:var(--ink-faint);margin-top:4px}
+.muted{color:var(--ink-soft);font-size:13px}
+.faint{color:var(--ink-faint);font-size:12px}
+.row{display:flex;align-items:center;gap:10px}
+.spread{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.btn{white-space:nowrap;border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;font-size:14px;font-weight:600;color:var(--ink)}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.pri:hover{opacity:.9;color:#fff}
+.btn.sm{padding:4px 9px;font-size:13px}
+.btn.danger{color:var(--crit)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;border:1px solid var(--line);border-radius:999px;padding:1px 8px;color:var(--ink-soft);white-space:nowrap;background:var(--surface)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chips button.chip{font-size:13px;padding:5px 11px;font-weight:600}
+.chips button.chip.on{background:var(--ink);color:var(--ground);border-color:var(--ink)}
+.dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 8px}
+.st-on .dot{background:var(--good)} .st-slip .dot{background:var(--warn)} .st-off .dot{background:var(--crit)}
+.st-done .dot{background:var(--series)} .st-wait .dot{background:var(--ink-faint)}
+/* progress bar with pace marker */
+.bar{position:relative;height:8px;background:var(--track);border-radius:4px;margin:7px 0 4px}
+.bar .fill{position:absolute;left:0;top:0;bottom:0;background:var(--series);border-radius:4px;min-width:0}
+.bar .pace{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);border-radius:1px}
+.bar .floor{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink-faint)}
+.bar.time .fill{background:var(--ink-faint)}
+.goal{border:1px solid var(--line);border-radius:var(--radius);padding:11px 13px;background:var(--surface);cursor:pointer;margin-top:8px}
+.goal:hover{border-color:var(--accent)}
+.goal .t{font-weight:600;font-size:15px}
+.goal.child{margin-left:18px}
+.goal.dim{opacity:.55}
+.area-h{display:flex;align-items:baseline;gap:8px;margin-top:22px;flex-wrap:wrap}
+.area-h .nm{font-size:16px;font-weight:700}
+.area-h .vis{flex:1 1 300px;color:var(--ink-soft);font-size:13px;font-style:italic}
+.act{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.act:first-of-type{border-top:none}
+.act .body{flex:1;min-width:0}
+.act .ttl{font-weight:600;font-size:15px}
+.pips{display:flex;gap:4px}
+.pip{width:14px;height:14px;border-radius:50%;border:2px solid var(--series)}
+.pip.f{background:var(--series)}
+.banner{background:var(--accent-soft);border:1px solid var(--accent);border-radius:var(--radius);padding:12px 14px;margin-top:12px;font-size:14px}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:0;width:min(640px,94vw);max-height:90vh}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dlg{padding:18px 20px}
+.dlg h2{font-size:18px}
+.dlg label{display:block;font-size:13px;font-weight:600;color:var(--ink-soft);margin:12px 0 4px}
+.dlg .hint{font-weight:400;color:var(--ink-faint);font-size:12px}
+.dlg .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.dlg .foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap}
+.dlg fieldset{border:1px solid var(--line);border-radius:10px;margin:14px 0 0;padding:4px 12px 12px}
+.dlg legend{font-size:12px;font-weight:700;color:var(--accent);padding:0 6px;text-transform:uppercase;letter-spacing:.04em}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:4px 12px;font-size:14px;margin-top:10px}
+.kv dt{color:var(--ink-faint);font-size:12px;padding-top:2px}
+.kv dd{margin:0}
+.ms label{display:flex;gap:8px;align-items:flex-start;font-weight:400;color:var(--ink);font-size:14px;margin:6px 0}
+.ms input{width:auto;margin-top:3px}
+.ms .d{text-decoration:line-through;color:var(--ink-faint)}
+.log{font-size:13px;border-top:1px solid var(--line);padding:5px 0;display:flex;gap:10px}
+.log .dt{font-family:var(--mono);color:var(--ink-faint);font-size:12px;flex:0 0 82px}
+.log button{margin-left:auto;background:none;border:none;color:var(--ink-faint)}
+svg text{font-family:var(--sans);fill:var(--ink-soft);font-size:11px}
+svg .ax{stroke:var(--grid);stroke-width:1}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--ground);font-size:12px;padding:5px 8px;border-radius:6px;z-index:99;display:none;max-width:240px}
+#toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--ground);padding:9px 16px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:100}
+#toast.show{opacity:1}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,12px);gap:2px;justify-content:start;overflow-x:auto}
+.heat i{width:12px;height:12px;border-radius:3px;background:var(--h0)}
+.heat i.l1{background:var(--h1)}.heat i.l2{background:var(--h2)}.heat i.l3{background:var(--h3)}.heat i.l4{background:var(--h4)}
+.abar{display:grid;grid-template-columns:minmax(120px,170px) 1fr 112px;gap:10px;align-items:center;padding:5px 0;font-size:14px;cursor:pointer}
+.abar .bar{margin:0}
+.abar .v{font-size:12px;color:var(--ink-soft);text-align:right;white-space:nowrap}
+.range{display:flex;align-items:center;gap:10px}
+.range input{padding:0;border:none;background:none}
+.range b{font-family:var(--mono);width:26px;text-align:right}
+ol.method{padding-left:20px;font-size:14px}
+ol.method li{margin-bottom:10px}
+pre{background:var(--ground);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:11.5px;overflow:auto;font-family:var(--mono)}
+@media (max-width:560px){.act{flex-wrap:wrap}.act .body{flex:1 1 100%}.act .pips{margin-right:auto}.abar{grid-template-columns:1fr 90px}.abar .bar{grid-column:1/3;grid-row:2}.goal.child{margin-left:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🎯 Goals <span id="yearLbl"></span></h1>
+    <div class="hdr-actions">
+      <span class="sync" id="syncDot">· local</span>
+      <a href="./" id="ltLink" title="Open Life Tracker">↗ Life Tracker</a>
+      <button data-act="method">Method</button>
+      <button data-act="menu">⋯ More</button>
+    </div>
+  </header>
+  <nav id="nav"></nav>
+  <main id="main"></main>
+</div>
+<dialog id="dlg"></dialog>
+<div id="tip"></div>
+<div id="toast"></div>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+
+<script>
+/* ===================== data ===================== */
+const KEY = 'goals.v1', LT_KEY = 'lifetracker.v1';
+const pad = n => String(n).padStart(2,'0');
+const iso = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const TODAY = () => iso(new Date());
+const D = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const addDays = (s,n) => { const d = D(s); d.setDate(d.getDate()+n); return iso(d); };
+const daysBetween = (a,b) => Math.round((D(b)-D(a))/864e5);
+const weekStart = (s=TODAY()) => { const d = D(s); d.setDate(d.getDate()-((d.getDay()+6)%7)); return iso(d); };
+const uid = () => Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-3);
+const clamp = (x,a=0,b=1) => Math.max(a, Math.min(b, x));
+const esc = s => String(s==null?'':s).replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt = n => { n = +n||0; return Math.abs(n)>=1000 ? n.toLocaleString(undefined,{maximumFractionDigits:0}) : (+n.toFixed(1)).toString(); };
+const pct = x => Math.round(clamp(x)*100)+'%';
+const niceDate = s => D(s).toLocaleDateString(undefined,{month:'short',day:'numeric'});
+
+function migrate(d){
+  d = d && typeof d==='object' ? d : {};
+  d.v = 1;
+  d.areas = d.areas || []; d.goals = d.goals || [];
+  d.checkins = d.checkins || []; d.reviews = d.reviews || [];
+  d.snaps = d.snaps || {};
+  d.settings = Object.assign({hours:15}, d.settings||{});
+  d.areas.forEach(a=>{ a.id = a.id||uid(); a.icon = a.icon||'◆'; a.vision = a.vision||''; });
+  d.goals.forEach(g=>{
+    g.id = g.id||uid(); g.status = g.status||'active'; g.horizon = g.horizon||'year';
+    g.period = String(g.period || (g.horizon==='short'?'2027-Q1':g.horizon==='long'?'2032':'2027'));
+    g.type = g.type||'milestones';
+    g.log = g.log||[]; g.leadLog = g.leadLog||[]; g.milestones = g.milestones||[];
+    g.created = g.created||TODAY();
+    ['why','unit','lead','ifThen','obstacle','outcome','notes'].forEach(k=>{ if(g[k]==null) g[k]=''; });
+    ['start','target','floor','perWeek','leadPerWeek','hours'].forEach(k=>{ if(g[k]==null||g[k]==='') g[k]=null; else g[k]=+g[k]; });
+    g.parent = g.parent||null; g.src = g.src||null;
+  });
+  return d;
+}
+function load(){ try{ const r = localStorage.getItem(KEY); if(r) return JSON.parse(r); }catch(e){} return {}; }
+let db = migrate(load());
+let ltdb = null;
+try{ const r = localStorage.getItem(LT_KEY); if(r) ltdb = JSON.parse(r); }catch(e){}
+function saveLocalOnly(){ localStorage.setItem(KEY, JSON.stringify(db)); }
+function save(){ snapshot(); saveLocalOnly(); scheduleSync(); }
+
+/* ===================== time & periods ===================== */
+const planYear = () => Math.max(2027, new Date().getFullYear());
+function curQuarter(){
+  const t = new Date();
+  if(t.getFullYear() < 2027) return '2027-Q1';
+  return t.getFullYear()+'-Q'+(Math.floor(t.getMonth()/3)+1);
+}
+function nextQuarter(p){ let [y,q] = p.split('-Q').map(Number); q++; if(q>4){q=1;y++;} return y+'-Q'+q; }
+function range(g){
+  const p = g.period;
+  if(g.horizon==='short' && /-Q[1-4]$/.test(p)){
+    const [y,q] = p.split('-Q').map(Number);
+    const end = new Date(y, q*3, 0);
+    return [y+'-'+pad((q-1)*3+1)+'-01', iso(end)];
+  }
+  if(g.horizon==='long') return [g.created, p.slice(0,4)+'-12-31'];
+  return [p.slice(0,4)+'-01-01', p.slice(0,4)+'-12-31'];
+}
+function elapsed(g){
+  const [s,e] = range(g), t = TODAY();
+  if(t < s) return 0;
+  return clamp((daysBetween(s,t)+1)/(daysBetween(s,e)+1));
+}
+const weeksIn = g => { const [s,e] = range(g); return Math.max(1, Math.round((daysBetween(s,e)+1)/7)); };
+const periodLabel = g => g.horizon==='long' ? 'by '+g.period : g.horizon==='short' ? g.period.replace('-',' ') : g.period;
+
+/* ===================== Life Tracker link (read-only) ===================== */
+const ltPath = i => [i.realm,i.stream,i.category].filter(Boolean).join(' › ');
+function ltPaths(){
+  if(!ltdb||!ltdb.items) return [];
+  const s = new Set();
+  ltdb.items.forEach(i=>{ if(!i.ongoing){ const p = ltPath(i); if(p){ s.add(p); const parts = p.split(' › '); for(let k=1;k<parts.length;k++) s.add(parts.slice(0,k).join(' › ')); } } });
+  return [...s].sort();
+}
+const ltHabits = () => (ltdb&&ltdb.items||[]).filter(i=>i.ongoing && i.status==='open');
+function ltDates(g){
+  if(!g.src || !ltdb || !ltdb.items) return [];
+  const [s,e] = range(g);
+  let ds = [];
+  if(g.src.kind==='path'){
+    ds = ltdb.items.filter(i=>!i.ongoing && i.status==='done' && i.doneAt && (ltPath(i)===g.src.v || ltPath(i).startsWith(g.src.v+' › '))).map(i=>i.doneAt);
+  } else if(g.src.kind==='habit'){
+    const it = ltdb.items.find(i=>i.id===g.src.v);
+    if(it) ds = (it.hlog||[]).slice();
+  }
+  return ds.filter(d=>d>=s && d<=e);
+}
+function ltOpenTasks(g){
+  if(!g.src || g.src.kind!=='path' || !ltdb || !ltdb.items) return [];
+  return ltdb.items.filter(i=>!i.ongoing && i.status==='open' && !i.someday && (ltPath(i)===g.src.v || ltPath(i).startsWith(g.src.v+' › ')))
+    .sort((a,b)=>(a.priority||9)-(b.priority||9)).slice(0,5);
+}
+
+/* ===================== progress engine ===================== */
+const byId = id => db.goals.find(g=>g.id===id);
+const areaOf = g => db.areas.find(a=>a.id===g.area) || {name:'Unfiled',icon:'◇',id:null};
+const kids = g => db.goals.filter(c=>c.parent===g.id && c.status!=='dropped');
+const logSum = g => g.log.reduce((s,l)=>s+(+l.v||0),0);
+function eventDates(g){ // dates that count as "doing the weekly action"
+  if(g.type==='habit') return g.log.map(l=>l.d).concat(ltDates(g));
+  return g.leadLog.slice();
+}
+const weeklyTarget = g => g.type==='habit' ? (g.perWeek||0) : (g.lead ? (g.leadPerWeek||1) : 0);
+function inWeek(dates, ws){ const we = addDays(ws,6); return dates.filter(d=>d>=ws && d<=we).length; }
+function progress(g, depth=0){
+  let cur = 0, target = g.target, p = 0, text = '';
+  if(g.type==='number'){
+    const st = g.start||0; const last = g.log.length ? [...g.log].sort((a,b)=>a.d<b.d?-1:1).pop().v : st;
+    cur = +last; p = target===st||target==null ? 0 : (cur-st)/(target-st);
+    text = fmt(cur)+' / '+fmt(target)+(g.unit?' '+g.unit:'');
+  } else if(g.type==='count'){
+    cur = logSum(g) + ltDates(g).length; p = target ? cur/target : 0;
+    text = fmt(cur)+' / '+fmt(target)+(g.unit?' '+g.unit:'');
+  } else if(g.type==='habit'){
+    cur = g.log.length + ltDates(g).length; target = (g.perWeek||1)*weeksIn(g); p = cur/target;
+    text = inWeek(eventDates(g), weekStart())+' / '+(g.perWeek||1)+' this week · '+cur+' total';
+  } else if(g.type==='rollup'){
+    const ks = depth<4 ? kids(g) : [];
+    p = ks.length ? ks.reduce((s,k)=>s+clamp(progress(k,depth+1).p),0)/ks.length : 0;
+    text = ks.length ? ks.length+' linked goal'+(ks.length>1?'s':'') : 'no linked goals yet';
+  } else {
+    const n = g.milestones.length; cur = g.milestones.filter(m=>m.done).length; target = n;
+    p = n ? cur/n : 0; text = cur+' / '+n+' milestones';
+  }
+  if(g.status==='done') p = Math.max(p,1);
+  return {p: clamp(p,0,1.5), cur, target, text};
+}
+function status(g){
+  if(g.status==='done') return {k:'done', label:'★ Done'};
+  if(g.status==='paused') return {k:'wait', label:'⏸ Paused'};
+  if(g.status==='dropped') return {k:'wait', label:'✕ Dropped'};
+  const p = progress(g).p, e = elapsed(g);
+  if(p>=1) return {k:'done', label:'★ Target hit'};
+  if(TODAY() < range(g)[0]) return {k:'wait', label:'◌ Starts '+niceDate(range(g)[0])};
+  if(g.horizon==='long') return {k:'on', label:'∞ Long game'};
+  if(e < .04 || p >= e*.85) return {k:'on', label:'✓ On pace'};
+  if(p >= e*.55) return {k:'slip', label:'◔ Slipping'};
+  return {k:'off', label:'▼ Behind'};
+}
+const live = g => g.status==='active';
+const liveNow = g => live(g) && g.horizon!=='long' && TODAY() <= range(g)[1];
+const yearGoals = () => db.goals.filter(g=>live(g)||g.status==='done').filter(g=>g.horizon==='year' && g.period===String(planYear()));
+function overall(){ const gs = yearGoals(); return gs.length ? gs.reduce((s,g)=>s+clamp(progress(g).p),0)/gs.length : 0; }
+function execScore(ws){
+  let done = 0, plan = 0;
+  db.goals.filter(liveNow).forEach(g=>{ const t = weeklyTarget(g); if(!t) return; plan += t; done += Math.min(t, inWeek(eventDates(g), ws)); });
+  return plan ? {done, plan, p: done/plan} : null;
+}
+function sharp(g){
+  if(g.horizon==='long') return {n: g.why?1:0, of:1, miss: g.why?[]:['why it matters']};
+  const checks = [
+    ['a measurable target', g.type==='rollup' ? kids(g).length>0 : g.type==='milestones' ? g.milestones.length>=3 : g.type==='habit' ? !!g.perWeek : g.target!=null],
+    ['why it matters', !!g.why],
+    ['a weekly action', g.type==='habit' || !!g.lead || !!(g.parent && byId(g.parent) && weeklyTarget(byId(g.parent)))],
+    ['an if-then plan', !!g.ifThen],
+    ['the likely obstacle', !!g.obstacle],
+    ['a "still a win" floor', g.type==='milestones'||g.type==='rollup' ? true : g.floor!=null],
+  ];
+  return {n: checks.filter(c=>c[1]).length, of: checks.length, miss: checks.filter(c=>!c[1]).map(c=>c[0])};
+}
+function lastTouch(g){
+  const ds = g.log.map(l=>l.d).concat(g.leadLog, g.milestones.filter(m=>m.doneAt).map(m=>m.doneAt), ltDates(g));
+  return ds.length ? ds.sort().pop() : null;
+}
+function snapshot(){
+  const t = new Date(); if(t.getFullYear() < 2027) return;
+  const ws = weekStart(), x = execScore(ws);
+  db.snaps[ws] = {o: +overall().toFixed(4), x: x ? +x.p.toFixed(3) : null};
+}
+function checkinStreak(){
+  const weeks = new Set(db.checkins.map(c=>c.week)); let n = 0, w = weekStart();
+  if(!weeks.has(w)) w = addDays(w,-7);
+  while(weeks.has(w)){ n++; w = addDays(w,-7); }
+  return n;
+}
+
+/* ===================== ui helpers ===================== */
+let tab = 'dash', gFilter = 'all';
+const $ = s => document.querySelector(s);
+let toastT;
+function toast(m){ const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 2200); }
+function bar(p, e, floorP){
+  return `<div class="bar"><div class="fill" style="width:${clamp(p)*100}%"></div>${floorP!=null?`<div class="floor" style="left:${clamp(floorP)*100}%" data-tip="Floor: still a win"></div>`:''}${e!=null&&e>0&&e<1?`<div class="pace" style="left:calc(${e*100}% - 1px)" data-tip="Where today's date puts the pace"></div>`:''}</div>`;
+}
+function floorPos(g){
+  if(g.floor==null) return null;
+  if(g.type==='number') return g.target===(g.start||0) ? null : (g.floor-(g.start||0))/(g.target-(g.start||0));
+  if(g.type==='count') return g.target ? g.floor/g.target : null;
+  if(g.type==='habit') return g.perWeek ? g.floor/g.perWeek : null;
+  return null;
+}
+const stChip = g => { const s = status(g); return `<span class="chip st-${s.k}"><i class="dot"></i>${esc(s.label)}</span>`; };
+function goalCard(g, child){
+  const pr = progress(g), a = areaOf(g), sh = sharp(g);
+  return `<div class="goal ${child?'child':''} ${live(g)||g.status==='done'?'':'dim'}" data-goal="${g.id}" ${child>1?`style="margin-left:${Math.min(child,3)*18}px"`:''}>
+    <div class="spread"><div class="t">${child?'↳ ':''}${esc(g.title)}</div><div class="chips">${stChip(g)}</div></div>
+    ${bar(pr.p, g.horizon==='long'?null:elapsed(g), floorPos(g))}
+    <div class="spread faint"><span>${esc(pr.text)} · ${pct(pr.p)}</span><span>${a.icon} ${esc(periodLabel(g))}${live(g)&&sh.n<sh.of?` · <span data-tip="Missing: ${esc(sh.miss.join(', '))}">✎ sharpen ${sh.n}/${sh.of}</span>`:''}</span></div>
+  </div>`;
+}
+function openDlg(html){ const d = $('#dlg'); d.innerHTML = `<div class="dlg">${html}</div>`; if(!d.open) d.showModal(); d.scrollTop = 0; }
+function closeDlg(){ const d = $('#dlg'); if(d.open) d.close(); }
+$('#dlg').addEventListener('click', e=>{ if(e.target.id==='dlg') closeDlg(); });
+
+/* ===================== render ===================== */
+const TABS = [['dash','Dashboard'],['week','This week'],['goals','Goals'],['review','Review']];
+function render(){
+  $('#yearLbl').textContent = '· '+planYear();
+  $('#nav').innerHTML = TABS.map(([k,l])=>`<button class="${tab===k?'on':''}" data-tab="${k}">${l}</button>`).join('');
+  const m = $('#main');
+  if(!db.goals.length && !db.areas.length){ m.innerHTML = viewEmpty(); return; }
+  m.innerHTML = ({dash:viewDash, week:viewWeek, goals:viewGoals, review:viewReview}[tab])();
+}
+function viewEmpty(){
+  return `<div class="card"><h2>Welcome</h2>
+    <p class="muted">This tracker turns long-term visions into yearly goals, quarterly targets and a small set of weekly actions, then shows whether you are on pace. Start by importing a plan, or begin with a set of common life areas and add goals yourself.</p>
+    <div class="row" style="flex-wrap:wrap"><button class="btn pri" data-act="import">Import a plan (.json)</button><button class="btn" data-act="starter">Start with common life areas</button><button class="btn" data-act="method">How it works</button></div></div>`;
+}
+function preStartBanner(){
+  const t = TODAY(), s = planYear()+'-01-01';
+  if(t >= s) return '';
+  return `<div class="banner"><b>${planYear()} starts in ${daysBetween(t,s)} days.</b> Use the run-up to sharpen each goal: open it, adjust the numbers to be honest ones, and fill in the if-then plan. Anything you log now already counts.</div>`;
+}
+function viewDash(){
+  const yr = planYear(), t = TODAY();
+  const yS = yr+'-01-01', yE = yr+'-12-31';
+  const yEl = t<yS ? 0 : clamp((daysBetween(yS,t)+1)/(daysBetween(yS,yE)+1));
+  const q = curQuarter(), qg = {horizon:'short', period:q}, qEl = elapsed(qg);
+  const qWeek = Math.min(13, Math.floor(qEl*13)+1);
+  const ys = yearGoals(), act = db.goals.filter(liveNow);
+  const ov = overall();
+  const onN = ys.filter(g=>['on','done'].includes(status(g).k)).length;
+  const started = ys.filter(g=>status(g).k!=='wait').length;
+  const x = execScore(weekStart());
+  const hrs = act.reduce((s,g)=>s+(g.hours||0),0), bud = db.settings.hours||15;
+  const streak = checkinStreak();
+  const tiles = `<div class="tiles">
+    <div class="tile"><div class="n">${pct(ov)}</div><div class="l">${yr} goals, average progress</div><div class="s">Calendar is at ${pct(yEl)}</div></div>
+    <div class="tile"><div class="n">${onN}<small> / ${ys.length}</small></div><div class="l">Yearly goals on pace</div><div class="s">${started?'':'Counting begins Jan 1'}</div></div>
+    <div class="tile"><div class="n">${x?pct(x.p):'–'}</div><div class="l">This week's actions done</div><div class="s">${x?x.done+' of '+x.plan+' · aim for 85%':'No weekly actions set'}</div></div>
+    <div class="tile"><div class="n">${streak}<small> wk</small></div><div class="l">Check-in streak</div><div class="s">${db.checkins.some(c=>c.week===weekStart())?'Done for this week':'This week still open'}</div></div>
+    <div class="tile"><div class="n">${fmt(hrs)}<small> / ${bud} h</small></div><div class="l">Weekly hours committed</div><div class="s">${hrs>bud?'⚠ Over budget: pause something':'Within your budget'}</div></div>
+  </div>`;
+  const time = `<div class="card"><div class="grid g2">
+      <div><div class="spread"><h3>${yr}</h3><span class="faint">${t<yS?'not started':'day '+(daysBetween(yS,t)+1)+' of '+(daysBetween(yS,yE)+1)}</span></div><div class="bar time"><div class="fill" style="width:${yEl*100}%"></div></div></div>
+      <div><div class="spread"><h3>${q.replace('-',' ')}</h3><span class="faint">${t<range(qg)[0]?'not started':'week '+qWeek+' of 13'}</span></div><div class="bar time"><div class="fill" style="width:${qEl*100}%"></div></div></div>
+    </div></div>`;
+  // area balance
+  const rev = db.reviews.length ? db.reviews[db.reviews.length-1] : null;
+  const areaRows = db.areas.map(a=>{
+    const gs = ys.filter(g=>g.area===a.id);
+    if(!gs.length) return `<div class="abar" data-area-jump="${a.id}"><div>${a.icon} ${esc(a.name)}</div><div class="faint">No ${yr} goal yet</div><div class="v"></div></div>`;
+    const p = gs.reduce((s,g)=>s+clamp(progress(g).p),0)/gs.length;
+    const e = gs.reduce((s,g)=>s+elapsed(g),0)/gs.length;
+    const worst = gs.map(g=>status(g)).sort((x,y)=>['off','slip','wait','on','done'].indexOf(x.k)-['off','slip','wait','on','done'].indexOf(y.k))[0];
+    const sat = rev && rev.wheel && rev.wheel[a.id];
+    return `<div class="abar" data-area-jump="${a.id}" data-tip="${esc(a.name)}: ${pct(p)} across ${gs.length} goal${gs.length>1?'s':''}${sat?' · satisfaction '+sat+'/10':''}"><div>${a.icon} ${esc(a.name)}</div>${bar(p,e)}<div class="v st-${worst.k}"><i class="dot"></i> ${pct(p)} ${esc(worst.label.replace(/^\S+\s/,''))}</div></div>`;
+  }).join('');
+  // attention
+  const att = act.map(g=>{ const s = status(g), lt = lastTouch(g); const stale = s.k!=='wait' && (!lt || daysBetween(lt,t)>21) && g.type!=='rollup';
+      return {g, s, stale, lt}; }).filter(o=>o.s.k==='off'||o.s.k==='slip'||o.stale).slice(0,6);
+  const attH = att.length ? att.map(o=>`<div class="act" data-goal="${o.g.id}" style="cursor:pointer"><div class="body"><div class="ttl">${areaOf(o.g).icon} ${esc(o.g.title)}</div><div class="faint">${o.stale?(o.lt?'Untouched for '+daysBetween(o.lt,t)+' days':'Nothing logged yet'):esc(progress(o.g).text)}</div></div>${stChip(o.g)}</div>`).join('')
+    : `<div class="muted">Nothing is slipping or going stale. Goals that fall behind pace or sit untouched for three weeks show up here.</div>`;
+  const longs = db.goals.filter(g=>g.horizon==='long' && live(g));
+  const longH = longs.length ? `<div class="card"><h2>The long game</h2>${longs.map(g=>goalCard(g)).join('')}</div>` : '';
+  return preStartBanner() + tiles + time + `
+    <div class="grid g2">
+      <div class="card"><h2>Balance across areas</h2><div class="faint" style="margin-bottom:6px">Bar = progress on ${yr} goals · black tick = where the calendar says you should be</div>${areaRows||'<div class="muted">No areas yet.</div>'}</div>
+      <div class="card"><h2>Needs attention</h2>${attH}</div>
+    </div>
+    <div class="grid g2">
+      <div class="card"><h2>Progress through the year</h2>${trendChart()}</div>
+      <div class="card"><h2>Weekly follow-through</h2>${execChart()}</div>
+    </div>
+    <div class="card"><h2>Showing up</h2><div class="faint" style="margin-bottom:8px">Every logged action, session or milestone over the last 26 weeks</div>${heatmap()}</div>
+    ${longH}`;
+}
+function trendChart(){
+  const yr = planYear(), ys = yr+'-01-01';
+  const pts = Object.keys(db.snaps).filter(w=>addDays(w,6)>=ys && w<=yr+'-12-31').sort().map(w=>({w, x: clamp(daysBetween(ys,w)/7,0,52), y: db.snaps[w].o}));
+  if(!pts.length) return `<div class="muted">Your trend line starts with the first week of ${yr}. Each week the average progress of your yearly goals is plotted against an even pace.</div>`;
+  const W=560,H=200,L=34,R=60,T=10,B=24, X=x=>L+x/52*(W-L-R), Y=y=>T+(1-y)*(H-T-B);
+  const grid = [0,.25,.5,.75,1].map(v=>`<line class="ax" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`).join('');
+  const months = ['Jan','Apr','Jul','Oct'].map((m,i)=>`<text x="${X(i*13)}" y="${H-6}">${m}</text>`).join('');
+  const path = pts.map((p,i)=>(i?'L':'M')+X(p.x).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
+  const last = pts[pts.length-1];
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Average progress of yearly goals by week against an even pace">${grid}${months}
+    <line x1="${X(0)}" y1="${Y(0)}" x2="${X(52)}" y2="${Y(1)}" stroke="var(--ink-faint)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${X(52)+6}" y="${Y(1)+4}">even pace</text>
+    <path d="${path}" fill="none" stroke="var(--series)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+    ${pts.map(p=>`<circle cx="${X(p.x)}" cy="${Y(p.y)}" r="9" fill="transparent" data-tip="Week of ${niceDate(p.w)}: ${pct(p.y)}"/>`).join('')}
+    <circle cx="${X(last.x)}" cy="${Y(last.y)}" r="4" fill="var(--series)" stroke="var(--surface)" stroke-width="2"/>
+    <text x="${X(last.x)+8}" y="${Y(last.y)+(last.y>.9?14:-6)}" style="fill:var(--ink);font-weight:600">you ${pct(last.y)}</text></svg>`;
+}
+function execChart(){
+  const weeks = []; let w = weekStart();
+  for(let i=0;i<12;i++){ weeks.unshift(w); w = addDays(w,-7); }
+  const data = weeks.map(ws=>{ const live = ws===weekStart() ? execScore(ws) : null; const s = db.snaps[ws];
+    return {ws, p: live ? live.p : (s && s.x!=null ? s.x : null)}; });
+  if(!data.some(d=>d.p!=null)) return `<div class="muted">Each week this shows the share of your planned weekly actions you completed. Consistently hitting about 85% is what moves long goals; it starts filling in once you log actions.</div>`;
+  const W=560,H=200,L=34,R=44,T=10,B=24, bw=(W-L-R)/12, Y=y=>T+(1-y)*(H-T-B);
+  const grid = [0,.5,1].map(v=>`<line class="ax" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v*100}%</text>`).join('');
+  const bars = data.map((d,i)=>{ const x = L+i*bw+4, h = d.p==null?0:Math.max(2,(H-T-B)*clamp(d.p));
+    return `${d.p==null?'':`<path d="M${x} ${Y(0)} v${-(h-4>0?h-4:0)} q0 -4 4 -4 h${bw-16} q4 0 4 4 v${h-4>0?h-4:0} z" fill="var(--series)"/>`}
+      <rect x="${L+i*bw}" y="${T}" width="${bw}" height="${H-T-B}" fill="transparent" data-tip="Week of ${niceDate(d.ws)}: ${d.p==null?'no data':pct(d.p)+' of planned actions'}"/>
+      ${i%3===0?`<text x="${x}" y="${H-6}">${niceDate(d.ws)}</text>`:''}`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Share of planned weekly actions completed, last 12 weeks">${grid}${bars}
+    <line x1="${L}" x2="${W-R}" y1="${Y(.85)}" y2="${Y(.85)}" stroke="var(--ink-faint)" stroke-width="1.5" stroke-dasharray="4 4"/><text x="${W-R+5}" y="${Y(.85)+4}">85%</text></svg>`;
+}
+function heatmap(){
+  const counts = {};
+  db.goals.forEach(g=>{ g.log.forEach(l=>counts[l.d]=(counts[l.d]||0)+1); g.leadLog.forEach(d=>counts[d]=(counts[d]||0)+1);
+    g.milestones.forEach(m=>{ if(m.doneAt) counts[m.doneAt]=(counts[m.doneAt]||0)+1; }); });
+  let d = addDays(weekStart(), -25*7), cells = '', t = TODAY();
+  for(let i=0;i<26*7;i++){ const n = counts[d]||0; const l = d>t?-1:n===0?0:n<2?1:n<4?2:n<6?3:4;
+    cells += l<0 ? '<i style="opacity:.25"></i>' : `<i class="l${l}" data-tip="${niceDate(d)}: ${n} logged"></i>`; d = addDays(d,1); }
+  return `<div class="heat">${cells}</div><div class="row faint" style="margin-top:8px;gap:4px">less <span class="heat" style="grid-template-rows:12px"><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i></span> more</div>`;
+}
+
+function viewWeek(){
+  const ws = weekStart(), act = db.goals.filter(liveNow);
+  const x = execScore(ws);
+  const weekly = act.filter(g=>weeklyTarget(g)>0);
+  const acts = weekly.map(g=>{ const t = weeklyTarget(g), n = inWeek(eventDates(g), ws);
+    const pips = Array.from({length:Math.min(t,7)},(_,i)=>`<i class="pip ${i<n?'f':''}"></i>`).join('');
+    return `<div class="act"><div class="body"><div class="ttl">${areaOf(g).icon} ${esc(g.type==='habit'?g.title:g.lead)}</div>
+      <div class="faint">${g.type==='habit'?'':'for: '+esc(g.title)+' · '}${n} of ${t} this week${g.hours?' · ~'+fmt(g.hours)+' h/wk':''}</div>
+      ${g.ifThen?`<div class="faint" style="font-style:italic">${esc(g.ifThen)}</div>`:''}</div>
+      <div class="pips">${pips}</div>
+      <button class="btn sm" data-act="undoLead" data-id="${g.id}" ${n?'':'disabled style="opacity:.3"'} aria-label="Undo one">−</button>
+      <button class="btn sm pri" data-act="didLead" data-id="${g.id}">＋ Did it</button></div>`; }).join('');
+  const quick = act.filter(g=>g.type==='count'||g.type==='number').map(g=>{ const pr = progress(g);
+    return `<div class="act"><div class="body" data-goal="${g.id}" style="cursor:pointer"><div class="ttl">${areaOf(g).icon} ${esc(g.title)}</div><div class="faint">${esc(pr.text)}</div></div>${stChip(g)}
+      <button class="btn sm" data-act="log" data-id="${g.id}">${g.type==='count'?'＋ Log':'Update'}</button></div>`; }).join('');
+  const ms = act.filter(g=>g.type==='milestones' && g.milestones.some(m=>!m.done)).map(g=>{ const i = g.milestones.findIndex(m=>!m.done);
+    return `<div class="act ms"><label style="flex:1;margin:0"><input type="checkbox" data-ms="${g.id}:${i}"><span><b>${esc(g.milestones[i].t)}</b><br><span class="faint">${areaOf(g).icon} ${esc(g.title)} · step ${i+1} of ${g.milestones.length}</span></span></label></div>`; }).join('');
+  const ci = db.checkins.find(c=>c.week===ws);
+  const focus = (db.checkins.filter(c=>c.week===addDays(ws,-7))[0]||{}).focus || (ci&&ci.focus);
+  return preStartBanner() + `
+    <div class="card"><div class="spread"><h2 style="margin:0">Week of ${niceDate(ws)}</h2><span class="muted">${x?x.done+' of '+x.plan+' actions · '+pct(x.p):''}</span></div>
+      ${x?bar(x.p,.85):''}${focus?`<div class="muted" style="margin-top:6px"><b>Focus:</b> ${esc(focus)}</div>`:''}</div>
+    ${ci?'':`<div class="banner spread"><span>Take five minutes for this week's check-in: it is the single habit that keeps goals in sight.</span><button class="btn pri sm" data-act="checkin">Check in</button></div>`}
+    <div class="card"><h2>Weekly actions</h2>${acts||'<div class="muted">No weekly actions yet. Open a goal and give it one: the small repeatable thing that drives the result.</div>'}</div>
+    <div class="grid g2">
+      <div class="card"><h2>Next steps</h2>${ms||'<div class="muted">No open milestones.</div>'}</div>
+      <div class="card"><h2>Log a result</h2>${quick||'<div class="muted">No count or number goals active.</div>'}</div>
+    </div>`;
+}
+
+function viewGoals(){
+  const q = curQuarter(), yr = String(planYear());
+  const f = {all:()=>true, long:g=>g.horizon==='long', year:g=>g.horizon==='year', short:g=>g.horizon==='short', drafts:g=>live(g)&&sharp(g).n<sharp(g).of, closed:g=>!live(g)}[gFilter];
+  const chips = [['all','All'],['long','Long-term'],['year','Yearly'],['short','Quarterly'],['drafts','Needs sharpening'],['closed','Done & shelved']]
+    .map(([k,l])=>`<button class="chip ${gFilter===k?'on':''}" data-gf="${k}">${l}</button>`).join('');
+  const order = {long:0, year:1, short:2};
+  let html = `<div class="card spread" style="flex-wrap:wrap"><div class="chips">${chips}</div><div class="row"><button class="btn sm" data-act="newArea">＋ Area</button><button class="btn sm pri" data-act="newGoal">＋ Goal</button></div></div>`;
+  const areas = db.areas.concat(db.goals.some(g=>!db.areas.find(a=>a.id===g.area)) ? [{id:null,name:'Unfiled',icon:'◇',vision:''}] : []);
+  areas.forEach(a=>{
+    let gs = db.goals.filter(g=>(a.id ? g.area===a.id : !db.areas.find(x=>x.id===g.area)));
+    gs = gs.filter(g=> gFilter==='closed' ? !live(g) : (gFilter==='all' ? g.status!=='dropped' : live(g)||g.status==='done')).filter(f);
+    if(!gs.length && gFilter!=='all') return;
+    const ids = new Set(gs.map(g=>g.id));
+    const tops = gs.filter(g=>!g.parent || !ids.has(g.parent)).sort((x,y)=>order[x.horizon]-order[y.horizon]);
+    const tree = (g,d) => goalCard(g,d) + (d<3 ? gs.filter(c=>c.parent===g.id).map(c=>tree(c,d+1)).join('') : '');
+    html += `<div class="area-h" id="area-${a.id}"><span class="nm">${a.icon} ${esc(a.name)}</span><span class="vis">${esc(a.vision)}</span>${a.id?`<button class="btn sm" data-act="editArea" data-id="${a.id}">✎</button><button class="btn sm" data-act="newGoal" data-area="${a.id}">＋</button>`:''}</div>`
+      + (tops.map(g=>tree(g,0)).join('') || `<div class="faint" style="margin-top:6px">No goals here yet.</div>`);
+  });
+  return html;
+}
+
+function viewReview(){
+  const ws = weekStart(), ci = db.checkins.find(c=>c.week===ws), q = curQuarter();
+  const lastRev = db.reviews.find(r=>r.period===q);
+  const hist = db.checkins.slice().sort((a,b)=>a.week<b.week?1:-1).slice(0,12).map(c=>{
+    const confs = Object.values(c.conf||{}); const avg = confs.length ? (confs.reduce((s,v)=>s+v,0)/confs.length).toFixed(1) : null;
+    return `<div class="log" style="display:block"><div class="spread"><b>Week of ${niceDate(c.week)}</b><span class="faint">${avg?'confidence '+avg+'/10':''}</span></div>
+      ${c.win?`<div><span class="faint">Win</span> ${esc(c.win)}</div>`:''}${c.block?`<div><span class="faint">In the way</span> ${esc(c.block)}</div>`:''}${c.focus?`<div><span class="faint">Focus</span> ${esc(c.focus)}</div>`:''}</div>`; }).join('');
+  return `
+    <div class="grid g2">
+      <div class="card"><h2>Weekly check-in</h2><p class="muted">Five minutes, once a week. Update numbers, rate your confidence in each short-term goal, name one win and next week's focus. ${ci?'<b>Done for this week.</b>':''}</p>
+        <button class="btn pri" data-act="checkin">${ci?'Edit this week\'s check-in':'Start check-in'}</button> <span class="faint">Streak: ${checkinStreak()} wk</span></div>
+      <div class="card"><h2>Quarterly reset · ${q.replace('-',' ')}</h2><p class="muted">Every 13 weeks: rate each life area, close out quarterly goals (done, carry forward or drop) and pick the next few. ${lastRev?'<b>Saved for this quarter.</b>':''}</p>
+        <button class="btn" data-act="quarterly">${lastRev?'Edit quarterly review':'Start quarterly reset'}</button></div>
+    </div>
+    <div class="card"><h2>Check-in history</h2>${hist||'<div class="muted">No check-ins yet.</div>'}</div>`;
+}
+
+/* ===================== dialogs ===================== */
+function goalDetail(id){
+  const g = byId(id); if(!g) return;
+  const pr = progress(g), a = areaOf(g), sh = sharp(g), par = g.parent && byId(g.parent), ks = kids(g);
+  const ms = g.milestones.length ? `<div class="ms" style="margin-top:10px">${g.milestones.map((m,i)=>`<label><input type="checkbox" data-ms="${g.id}:${i}" ${m.done?'checked':''}><span class="${m.done?'d':''}">${esc(m.t)}${m.doneAt?` <span class="faint">${niceDate(m.doneAt)}</span>`:''}</span></label>`).join('')}</div>` : '';
+  const logs = g.log.map((l,i)=>({l,i})).sort((x,y)=>x.l.d<y.l.d?1:-1).slice(0,40).map(({l,i})=>`<div class="log"><span class="dt">${l.d}</span><span>${g.type==='habit'?'✓':'<b>'+fmt(l.v)+'</b>'} ${esc(l.n||'')}</span><button data-act="delLog" data-id="${g.id}" data-i="${i}" aria-label="Delete entry">✕</button></div>`).join('');
+  const ltN = ltDates(g).length, ltT = ltOpenTasks(g);
+  const kv = [['Why', g.why],['Best outcome', g.outcome],['Weekly action', g.type==='habit' ? (g.perWeek+'× a week'+(g.floor!=null?' (floor '+g.floor+'×)':'')) : (g.lead ? g.lead+(g.leadPerWeek?' · '+g.leadPerWeek+'× a week':'') : '')],
+    ['Obstacle', g.obstacle],['If-then plan', g.ifThen],['Floor', g.floor!=null && g.type!=='habit' ? fmt(g.floor)+' '+g.unit+' still counts as a win' : ''],['Hours', g.hours?'~'+fmt(g.hours)+' h a week':''],
+    ['Part of', par?`<a href="#" data-goal="${par.id}">${esc(par.title)}</a>`:'' , true],['Life Tracker', g.src ? esc(g.src.kind==='path'?g.src.v:(ltHabits().find(h=>h.id===g.src.v)||{desc:'recurring item'}).desc)+' · '+ltN+' counted' : '', true],['Notes', g.notes]]
+    .filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${r[2]?r[1]:esc(r[1])}</dd>`).join('');
+  openDlg(`
+    <div class="spread"><span class="chip">${a.icon} ${esc(a.name)} · ${esc(periodLabel(g))}</span>${stChip(g)}</div>
+    <h2 style="margin-top:10px">${esc(g.title)}</h2>
+    ${bar(pr.p, g.horizon==='long'?null:elapsed(g), floorPos(g))}
+    <div class="spread muted"><span>${esc(pr.text)}</span><span>${pct(pr.p)}${g.horizon!=='long'?' · calendar '+pct(elapsed(g)):''}</span></div>
+    ${live(g)&&sh.n<sh.of?`<div class="banner" style="font-size:13px">To make this goal stick, add: ${esc(sh.miss.join(', '))}. <a href="#" data-act="editGoal" data-id="${g.id}">Sharpen it</a></div>`:''}
+    <div class="row" style="margin-top:12px;flex-wrap:wrap">
+      ${g.type==='count'||g.type==='number'||g.type==='habit'?`<button class="btn pri sm" data-act="log" data-id="${g.id}">${g.type==='number'?'Update value':'＋ Log'}</button>`:''}
+      ${g.type!=='habit'&&g.lead?`<button class="btn sm" data-act="didLead" data-id="${g.id}" data-stay="1">＋ Did weekly action</button>`:''}
+      <button class="btn sm" data-act="editGoal" data-id="${g.id}">✎ Edit</button>
+      <button class="btn sm" data-act="newGoal" data-parent="${g.id}">＋ Sub-goal</button>
+      ${g.status!=='done'?`<button class="btn sm" data-act="setStatus" data-id="${g.id}" data-s="done">★ Mark done</button>`:''}
+      ${g.status==='active'?`<button class="btn sm" data-act="setStatus" data-id="${g.id}" data-s="paused">⏸ Pause</button>`:`<button class="btn sm" data-act="setStatus" data-id="${g.id}" data-s="active">▶ Reactivate</button>`}
+    </div>
+    <dl class="kv">${kv}</dl>${ms}
+    ${ks.length?`<h3 style="margin-top:14px">Linked goals</h3>${ks.map(k=>goalCard(k,true)).join('')}`:''}
+    ${ltT.length?`<h3 style="margin-top:14px">Open in Life Tracker</h3>${ltT.map(i=>`<div class="log"><span class="dt">P${i.priority||'–'}</span><span>${esc(i.desc)}</span></div>`).join('')}`:''}
+    ${logs?`<h3 style="margin-top:14px">Log</h3>${logs}`:''}
+    <div class="foot"><button class="btn sm danger" data-act="delGoal" data-id="${g.id}">Delete</button><button class="btn" data-act="close">Close</button></div>`);
+}
+function periodOptions(h, cur){
+  let o = [];
+  const y0 = planYear();
+  if(h==='short'){ let q = curQuarter(); for(let i=0;i<8;i++){ o.push(q); q = nextQuarter(q); } }
+  else if(h==='long'){ for(let y=y0+1;y<=y0+15;y++) o.push(String(y)); }
+  else { for(let y=y0;y<=y0+3;y++) o.push(String(y)); }
+  if(cur && !o.includes(cur)) o.unshift(cur);
+  return o.map(p=>`<option ${p===cur?'selected':''}>${p}</option>`).join('');
+}
+function goalEditor(id, preset={}){
+  const g = id ? byId(id) : migrate({goals:[Object.assign({title:'',area:(db.areas[0]||{}).id,horizon:'year',type:'count'}, preset)]}).goals[0];
+  const sel = (v,c) => v===c?'selected':'';
+  const parents = db.goals.filter(p=>p.id!==g.id && p.status!=='dropped' && p.horizon!=='short');
+  const paths = ltPaths(), habits = ltHabits();
+  const srcV = g.src ? g.src.kind+'|'+g.src.v : '';
+  openDlg(`<form id="gform" data-id="${id||''}">
+    <h2>${id?'Edit goal':'New goal'}</h2>
+    <label>Goal <span class="hint">· state it as something you move toward, specific enough that a stranger could tell if you hit it</span></label>
+    <input name="title" required value="${esc(g.title)}" placeholder="e.g. Release 4 original songs">
+    <div class="cols">
+      <div><label>Area</label><select name="area">${db.areas.map(a=>`<option value="${a.id}" ${sel(a.id,g.area)}>${a.icon} ${esc(a.name)}</option>`).join('')}</select></div>
+      <div><label>Horizon</label><select name="horizon"><option value="long" ${sel('long',g.horizon)}>Long-term (3–10 yr)</option><option value="year" ${sel('year',g.horizon)}>Yearly</option><option value="short" ${sel('short',g.horizon)}>Quarterly (12 weeks)</option></select></div>
+      <div><label>Period</label><select name="period">${periodOptions(g.horizon,g.period)}</select></div>
+    </div>
+    <label>Part of a bigger goal <span class="hint">· optional</span></label>
+    <select name="parent"><option value="">— none —</option>${parents.map(p=>`<option value="${p.id}" ${sel(p.id,g.parent)}>${areaOf(p).icon} ${esc(p.title)} (${esc(periodLabel(p))})</option>`).join('')}</select>
+    <label>Why this matters to you <span class="hint">· goals you own for your own reasons are the ones that get finished</span></label>
+    <textarea name="why" rows="2">${esc(g.why)}</textarea>
+
+    <fieldset><legend>Measure</legend>
+      <label>How will progress be measured?</label>
+      <select name="type">
+        <option value="count" ${sel('count',g.type)}>Count up to a total (books, gigs, songs)</option>
+        <option value="number" ${sel('number',g.type)}>Move a number (savings, weight, income)</option>
+        <option value="habit" ${sel('habit',g.type)}>Weekly rhythm (3 sessions a week)</option>
+        <option value="milestones" ${sel('milestones',g.type)}>Milestones (a project with steps)</option>
+        <option value="rollup" ${sel('rollup',g.type)}>Roll up from linked sub-goals</option>
+      </select>
+      <div class="cols" data-show="count number">
+        <div data-show="number"><label>Start</label><input name="start" type="number" step="any" value="${g.start??''}"></div>
+        <div><label>Target</label><input name="target" type="number" step="any" value="${g.target??''}"></div>
+        <div><label>Unit</label><input name="unit" value="${esc(g.unit)}" placeholder="songs, $, kg"></div>
+      </div>
+      <div class="cols" data-show="habit"><div><label>Times per week</label><input name="perWeek" type="number" min="1" max="14" value="${g.perWeek??''}"></div></div>
+      <div data-show="count number habit"><label>Floor <span class="hint">· the lower number that still counts as a win in a rough stretch${'</span>'}</label><input name="floor" type="number" step="any" value="${g.floor??''}"></div>
+      <div data-show="milestones"><label>Milestones <span class="hint">· one per line, in order; first line is your next step</span></label><textarea name="milestones" rows="5">${esc(g.milestones.map(m=>m.t).join('\n'))}</textarea></div>
+      <div data-show="count habit" ${paths.length||habits.length?'':'hidden'}><label>Auto-count from Life Tracker <span class="hint">· optional: finished tasks or a Recurring item count toward this</span></label>
+        <select name="src"><option value="">— no —</option>
+          ${habits.length?`<optgroup label="Recurring items">${habits.map(h=>`<option value="habit|${h.id}" ${sel('habit|'+h.id,srcV)}>${esc(h.desc)}</option>`).join('')}</optgroup>`:''}
+          ${paths.length?`<optgroup label="Done tasks filed under">${paths.map(p=>`<option value="path|${esc(p)}" ${sel('path|'+p,srcV)}>${esc(p)}</option>`).join('')}</optgroup>`:''}
+        </select></div>
+    </fieldset>
+
+    <fieldset><legend>Weekly action</legend>
+      <div data-show="count number milestones rollup"><label>The repeatable thing you control <span class="hint">· results follow actions; track the action</span></label>
+        <input name="lead" value="${esc(g.lead)}" placeholder="e.g. Two 90-minute studio sessions"></div>
+      <div class="cols">
+        <div data-show="count number milestones rollup"><label>Times per week</label><input name="leadPerWeek" type="number" min="1" max="14" value="${g.leadPerWeek??''}"></div>
+        <div><label>Hours per week</label><input name="hours" type="number" step="0.5" min="0" value="${g.hours??''}"></div>
+      </div>
+    </fieldset>
+
+    <fieldset><legend>Obstacle plan</legend>
+      <label>Best outcome <span class="hint">· what will it feel like when this is done?</span></label><input name="outcome" value="${esc(g.outcome)}">
+      <label>Most likely obstacle <span class="hint">· the honest, inner one</span></label><input name="obstacle" value="${esc(g.obstacle)}" placeholder="e.g. Evenings disappear once the kids are down">
+      <label>If-then plan</label><input name="ifThen" value="${esc(g.ifThen)}" placeholder="When ___ happens, I will ___">
+    </fieldset>
+    <label>Notes</label><textarea name="notes" rows="2">${esc(g.notes)}</textarea>
+    <div class="foot"><button type="button" class="btn" data-act="${id?'backToGoal':'close'}" data-id="${id||''}">Cancel</button><button class="btn pri">Save goal</button></div>
+  </form>`);
+  syncEditor();
+}
+function syncEditor(){
+  const f = $('#gform'); if(!f) return;
+  const t = f.type.value;
+  f.querySelectorAll('[data-show]').forEach(el=>{ if(!el.hasAttribute('hidden')||el.dataset.h) { const on = el.dataset.show.split(' ').includes(t); el.style.display = on?'':'none'; } });
+}
+function saveGoalForm(f){
+  const id = f.dataset.id, v = Object.fromEntries(new FormData(f).entries());
+  let g = id ? byId(id) : null;
+  if(!g){ g = {id:uid(), created:TODAY(), status:'active', log:[], leadLog:[], milestones:[]}; db.goals.push(g); }
+  const num = x => x===''||x==null ? null : +x;
+  Object.assign(g, {title:v.title.trim(), area:v.area, horizon:v.horizon, period:v.period, parent:v.parent||null, why:v.why.trim(), type:v.type,
+    start:num(v.start), target:num(v.target), unit:(v.unit||'').trim(), perWeek:num(v.perWeek), floor:num(v.floor),
+    lead:(v.lead||'').trim(), leadPerWeek:num(v.leadPerWeek), hours:num(v.hours), outcome:v.outcome.trim(), obstacle:v.obstacle.trim(), ifThen:v.ifThen.trim(), notes:v.notes.trim()});
+  const old = g.milestones||[];
+  g.milestones = (v.milestones||'').split('\n').map(s=>s.trim()).filter(Boolean).map(t=>{ const o = old.find(m=>m.t===t); return o || {t, done:false, doneAt:null}; });
+  g.src = v.src ? {kind:v.src.split('|')[0], v:v.src.slice(v.src.indexOf('|')+1)} : null;
+  db = migrate(db); save(); render(); goalDetail(g.id); toast('Goal saved');
+}
+function logDialog(id){
+  const g = byId(id); const isNum = g.type==='number', pr = progress(g);
+  openDlg(`<form id="lform" data-id="${id}"><h2>${isNum?'Update':'Log'}: ${esc(g.title)}</h2>
+    <div class="cols"><div><label>Date</label><input name="d" type="date" value="${TODAY()}" required></div>
+    ${g.type==='habit'?'':`<div><label>${isNum?'Current value'+(g.unit?' ('+esc(g.unit)+')':''):'How many'}</label><input name="v" type="number" step="any" value="${isNum?pr.cur:1}" required></div>`}</div>
+    <label>Note <span class="hint">· optional: what it was, how it went, a rating</span></label><input name="n" placeholder="${g.type==='count'?'e.g. the title, ★★★★, one line':''}">
+    <div class="foot"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save</button></div></form>`);
+  setTimeout(()=>{ const i = $('#lform [name=n]'); i && i.focus(); }, 50);
+}
+function areaEditor(id){
+  const a = id ? db.areas.find(x=>x.id===id) : {name:'',icon:'◆',vision:''};
+  openDlg(`<form id="aform" data-id="${id||''}"><h2>${id?'Edit area':'New area'}</h2>
+    <div class="cols"><div style="max-width:90px"><label>Icon</label><input name="icon" value="${esc(a.icon)}" maxlength="4"></div><div><label>Name</label><input name="name" required value="${esc(a.name)}"></div></div>
+    <label>Vision <span class="hint">· one sentence: what does this part of life look like when it is going well, years from now?</span></label><textarea name="vision" rows="3">${esc(a.vision)}</textarea>
+    <div class="foot">${id?`<button type="button" class="btn danger sm" data-act="delArea" data-id="${id}">Delete area</button>`:''}<button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save</button></div></form>`);
+}
+function checkinDialog(){
+  const ws = weekStart(), ci = db.checkins.find(c=>c.week===ws) || {conf:{}};
+  let gs = db.goals.filter(g=>liveNow(g) && g.horizon==='short');
+  if(!gs.length) gs = db.goals.filter(liveNow).slice(0,8);
+  const x = execScore(ws);
+  openDlg(`<form id="cform"><h2>Check-in · week of ${niceDate(ws)}</h2>
+    <p class="muted">${x?`You did <b>${x.done} of ${x.plan}</b> planned actions (${pct(x.p)}). `:''}First update any numbers on the This week tab, then answer honestly.</p>
+    <fieldset><legend>Confidence: will you hit it?</legend>
+    ${gs.map(g=>`<label style="font-weight:400;color:var(--ink)">${areaOf(g).icon} ${esc(g.title)} <span class="hint">· ${esc(progress(g).text)}</span></label>
+      <div class="range"><input type="range" min="1" max="10" name="conf_${g.id}" value="${ci.conf[g.id]||7}" oninput="this.nextElementSibling.textContent=this.value"><b>${ci.conf[g.id]||7}</b></div>`).join('')||'<div class="muted">No active goals.</div>'}
+    </fieldset>
+    <label>One win this week</label><input name="win" value="${esc(ci.win)}">
+    <label>What got in the way?</label><input name="block" value="${esc(ci.block)}">
+    <label>Next week's focus <span class="hint">· the one thing that matters most</span></label><input name="focus" value="${esc(ci.focus)}">
+    <div class="foot"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save check-in</button></div></form>`);
+}
+function quarterlyDialog(){
+  const q = curQuarter(), r = db.reviews.find(x=>x.period===q) || {wheel:{}};
+  const gs = db.goals.filter(g=>g.horizon==='short' && g.period===q && g.status!=='dropped');
+  openDlg(`<form id="qform"><h2>Quarterly reset · ${q.replace('-',' ')}</h2>
+    <fieldset><legend>How satisfied are you with each area right now?</legend>
+    ${db.areas.map(a=>`<label style="font-weight:400;color:var(--ink)">${a.icon} ${esc(a.name)}</label><div class="range"><input type="range" min="1" max="10" name="w_${a.id}" value="${r.wheel[a.id]||5}" oninput="this.nextElementSibling.textContent=this.value"><b>${r.wheel[a.id]||5}</b></div>`).join('')}
+    </fieldset>
+    <fieldset><legend>Close out this quarter's goals</legend>
+    ${gs.map(g=>`<label style="font-weight:400;color:var(--ink)">${areaOf(g).icon} ${esc(g.title)} <span class="hint">· ${pct(progress(g).p)}</span></label>
+      <select name="g_${g.id}"><option value="">Leave as is</option><option value="done">★ Done</option><option value="carry">→ Carry into ${nextQuarter(q).replace('-',' ')}</option><option value="dropped">✕ Drop it (no guilt)</option></select>`).join('')||'<div class="muted">No quarterly goals for this period.</div>'}
+    </fieldset>
+    <label>What worked?</label><textarea name="worked" rows="2">${esc(r.worked)}</textarea>
+    <label>What will you change next quarter?</label><textarea name="change" rows="2">${esc(r.change)}</textarea>
+    <div class="foot"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Save review</button></div></form>`);
+}
+function methodDialog(){
+  openDlg(`<h2>How this works, and why</h2><p class="muted">Each piece of this tracker comes from a technique with solid research behind it.</p>
+  <ol class="method">
+    <li><b>Specific, challenging targets beat "do your best."</b> Decades of goal-setting research (Locke &amp; Latham) show clear, difficult-but-reachable goals with feedback outperform vague ones. Hence every goal has a measure and a pace marker.</li>
+    <li><b>Three horizons, linked.</b> A long-term vision gives direction, a yearly goal makes it concrete, a 12-week goal makes it urgent. Short cycles avoid the "plenty of time" slump of annual resolutions.</li>
+    <li><b>Track the action, not just the result.</b> You cannot directly control income or a finished album; you can control sessions and outreach. Each goal pairs a result with a weekly action, and the dashboard scores follow-through (85% is the bar).</li>
+    <li><b>If-then plans.</b> Deciding in advance "when X happens, I will do Y" roughly doubles follow-through in meta-analyses (Gollwitzer &amp; Sheeran). Each goal asks for one.</li>
+    <li><b>Name the obstacle (WOOP).</b> Picturing the outcome and then the inner obstacle works better than positive thinking alone (Oettingen). The editor walks through Wish, Outcome, Obstacle, Plan.</li>
+    <li><b>Look at progress often, and write it down.</b> Monitoring progress improves attainment, more so when recorded (Harkin et al., 2016). That is the weekly check-in and this dashboard.</li>
+    <li><b>Own your reasons.</b> Goals pursued because they matter to you, not because you "should," get more effort and more satisfaction (Sheldon &amp; Elliot). Each goal asks why.</li>
+    <li><b>A floor as well as a target.</b> A lower "still a win" number keeps a bad month from becoming an abandoned goal.</li>
+    <li><b>A time budget.</b> Goals compete for the same hours. The dashboard totals weekly hours against your budget so the plan stays honest.</li>
+    <li><b>Fresh starts and resets.</b> People re-engage at new beginnings (Milkman). The quarterly reset is a built-in one: score, drop without guilt, choose again.</li>
+  </ol><div class="foot"><button class="btn pri" data-act="close">Got it</button></div>`);
+}
+function menuDialog(){
+  const signed = !!session;
+  openDlg(`<h2>More</h2>
+    <label>Weekly hours you can give to goals</label><input id="setHours" type="number" min="1" max="80" step="1" value="${db.settings.hours}">
+    <div class="row" style="margin-top:16px;flex-wrap:wrap">
+      <button class="btn" data-act="export">⬇ Backup (.json)</button><button class="btn" data-act="import">⬆ Import a plan</button>
+      ${supa ? (signed?`<button class="btn" data-act="signOut">Sign out</button>`:`<button class="btn" data-act="signIn">Sign in to sync</button>`) : ''}
+    </div>
+    <p class="faint" style="margin-top:14px">${signed?'Signed in as '+esc(session.user.email)+'. ':''}${syncNote||'Data is kept in this browser'+(signed?' and synced to your account.':'.')}</p>
+    ${needSetup?`<p class="muted">Cloud sync needs a one-time table in your Supabase project. Paste this into the SQL editor and run it:</p><pre id="sql">${esc(SETUP_SQL)}</pre><button class="btn sm" data-act="copySql">Copy SQL</button>`:''}
+    <div class="foot"><button class="btn pri" data-act="saveMenu">Done</button></div>`);
+}
+function signInDialog(){
+  openDlg(`<form id="sform"><h2>Sign in</h2><p class="muted">Use the same email and password as your Life Tracker.</p>
+    <label>Email</label><input name="email" type="email" autocomplete="username" required>
+    <label>Password</label><input name="pw" type="password" autocomplete="current-password" required>
+    <div id="authErr" class="muted" style="color:var(--crit);margin-top:8px"></div>
+    <div class="foot"><button type="button" class="btn" data-act="close">Cancel</button><button class="btn pri">Sign in</button></div></form>`);
+}
+const COMMON_AREAS = [['💼','Career'],['💰','Money'],['💪','Fitness'],['🧠','Health & mind'],['👨‍👩‍👧','Family'],['🤝','Friends & community'],['🎨','Creative work'],['📚','Learning'],['🧭','Adventure & travel'],['🏡','Home'],['📓','Reflection']];
+
+/* ===================== actions ===================== */
+function toggleMs(key, checked){
+  const [id,i] = key.split(':'); const g = byId(id); if(!g) return;
+  const m = g.milestones[+i]; m.done = checked; m.doneAt = checked ? TODAY() : null;
+  if(g.milestones.every(x=>x.done)) toast('All milestones done ★'); else if(checked) toast('Step done ✓');
+  save(); render(); if($('#dlg').open) goalDetail(id);
+}
+document.addEventListener('change', e=>{
+  const t = e.target;
+  if(t.dataset.ms) toggleMs(t.dataset.ms, t.checked);
+  if(t.name==='type' && t.form && t.form.id==='gform') syncEditor();
+  if(t.name==='horizon' && t.form && t.form.id==='gform') t.form.period.innerHTML = periodOptions(t.value);
+  if(t.id==='importFile' && t.files[0]){
+    const r = new FileReader();
+    r.onload = ()=>{ try{
+        const d = JSON.parse(r.result); if(!d.goals && !d.areas) throw 0;
+        if(db.goals.length && !confirm('Replace the '+db.goals.length+' goals currently here with the imported plan?')) return;
+        const owner = db.owner; db = migrate(d); db.owner = owner; save(); closeDlg(); tab='goals'; render(); toast('Imported '+db.goals.length+' goals ✓');
+      }catch(err){ toast('That file is not a goals plan'); } t.value=''; };
+    r.readAsText(t.files[0]);
+  }
+});
+document.addEventListener('submit', e=>{
+  e.preventDefault(); const f = e.target, v = Object.fromEntries(new FormData(f).entries());
+  if(f.id==='gform') return saveGoalForm(f);
+  if(f.id==='lform'){ const g = byId(f.dataset.id); g.log.push({d:v.d, v: g.type==='habit'?1:+v.v, n:(v.n||'').trim()}); save(); render(); closeDlg(); toast('Logged ✓'); }
+  if(f.id==='aform'){ let a = db.areas.find(x=>x.id===f.dataset.id); if(!a){ a = {id:uid()}; db.areas.push(a); }
+    Object.assign(a, {name:v.name.trim(), icon:v.icon.trim()||'◆', vision:v.vision.trim()}); save(); render(); closeDlg(); }
+  if(f.id==='cform'){ const ws = weekStart(); db.checkins = db.checkins.filter(c=>c.week!==ws);
+    const conf = {}; Object.keys(v).forEach(k=>{ if(k.startsWith('conf_')) conf[k.slice(5)] = +v[k]; });
+    db.checkins.push({week:ws, at:TODAY(), conf, win:v.win.trim(), block:v.block.trim(), focus:v.focus.trim()}); save(); render(); closeDlg(); toast('Check-in saved · streak '+checkinStreak()+' wk'); }
+  if(f.id==='qform'){ const q = curQuarter(); db.reviews = db.reviews.filter(r=>r.period!==q);
+    const wheel = {}; Object.keys(v).forEach(k=>{ if(k.startsWith('w_')) wheel[k.slice(2)] = +v[k]; });
+    Object.keys(v).forEach(k=>{ if(!k.startsWith('g_')||!v[k]) return; const g = byId(k.slice(2)); if(!g) return;
+      if(v[k]==='carry') g.period = nextQuarter(q); else { g.status = v[k]; if(v[k]==='done') g.doneAt = TODAY(); } });
+    db.reviews.push({period:q, at:TODAY(), wheel, worked:v.worked.trim(), change:v.change.trim()}); save(); render(); closeDlg(); toast('Quarterly review saved'); }
+  if(f.id==='sform'){ supa.auth.signInWithPassword({email:v.email.trim(), password:v.pw}).then(({error})=>{ if(error) $('#authErr').textContent = error.message; else { closeDlg(); toast('Signed in'); } }); }
+});
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-act],[data-tab],[data-goal],[data-gf],[data-area-jump]'); if(!el) return;
+  if(el.tagName==='A') e.preventDefault();
+  if(el.dataset.tab){ tab = el.dataset.tab; render(); window.scrollTo(0,0); return; }
+  if(el.dataset.gf){ gFilter = el.dataset.gf; render(); return; }
+  if(el.dataset.areaJump){ tab='goals'; gFilter='all'; render(); const t = document.getElementById('area-'+el.dataset.areaJump); t && t.scrollIntoView({block:'start'}); window.scrollBy(0,-60); return; }
+  const a = el.dataset.act, id = el.dataset.id;
+  if(!a && el.dataset.goal){ if(e.target.closest('input,button')) return; return goalDetail(el.dataset.goal); }
+  if(a==='close') closeDlg();
+  if(a==='method') methodDialog();
+  if(a==='menu') menuDialog();
+  if(a==='saveMenu'){ db.settings.hours = +$('#setHours').value||15; save(); render(); closeDlg(); }
+  if(a==='newGoal') goalEditor(null, Object.assign({}, el.dataset.area?{area:el.dataset.area}:{}, el.dataset.parent?{parent:el.dataset.parent, area:byId(el.dataset.parent).area, horizon: byId(el.dataset.parent).horizon==='long'?'year':'short'}:{}));
+  if(a==='editGoal') goalEditor(id);
+  if(a==='backToGoal') goalDetail(id);
+  if(a==='newArea') areaEditor();
+  if(a==='editArea') areaEditor(id);
+  if(a==='delArea'){ if(db.goals.some(g=>g.area===id)) return toast('Move or delete its goals first'); db.areas = db.areas.filter(x=>x.id!==id); save(); render(); closeDlg(); }
+  if(a==='log') logDialog(id);
+  if(a==='didLead'){ const g = byId(id); if(g.type==='habit') g.log.push({d:TODAY(), v:1, n:''}); else g.leadLog.push(TODAY()); save(); render(); if(el.dataset.stay) goalDetail(id); toast('Nice. Logged ✓'); }
+  if(a==='undoLead'){ const g = byId(id), ws = weekStart();
+    if(g.type==='habit'){ let k=-1; g.log.forEach((l,i)=>{ if(l.d>=ws) k=i; }); if(k>=0) g.log.splice(k,1); }
+    else { let k=-1; g.leadLog.forEach((d,i)=>{ if(d>=ws) k=i; }); if(k>=0) g.leadLog.splice(k,1); }
+    save(); render(); }
+  if(a==='delLog'){ byId(id).log.splice(+el.dataset.i,1); save(); render(); goalDetail(id); }
+  if(a==='setStatus'){ const g = byId(id); g.status = el.dataset.s; g.doneAt = g.status==='done'?TODAY():null; save(); render(); goalDetail(id); if(g.status==='done') toast('Done ★ Well earned'); }
+  if(a==='delGoal'){ if(!confirm('Delete this goal and its log? This cannot be undone.')) return; db.goals.forEach(g=>{ if(g.parent===id) g.parent=null; }); db.goals = db.goals.filter(g=>g.id!==id); save(); render(); closeDlg(); }
+  if(a==='checkin') checkinDialog();
+  if(a==='quarterly') quarterlyDialog();
+  if(a==='starter'){ db.areas = COMMON_AREAS.map(([icon,name])=>({id:uid(), icon, name, vision:''})); save(); tab='goals'; render(); toast('Areas added. Now add a goal to each'); }
+  if(a==='import') $('#importFile').click();
+  if(a==='export'){ const b = new Blob([JSON.stringify(db,null,1)],{type:'application/json'}); const u = URL.createObjectURL(b); const l = document.createElement('a'); l.href = u; l.download = 'goals-backup-'+TODAY()+'.json'; l.click(); URL.revokeObjectURL(u); }
+  if(a==='signIn') signInDialog();
+  if(a==='signOut'){ supa.auth.signOut(); closeDlg(); toast('Signed out'); }
+  if(a==='copySql'){ navigator.clipboard.writeText(SETUP_SQL).then(()=>toast('SQL copied')); }
+});
+/* tooltips */
+const tip = $('#tip');
+document.addEventListener('mousemove', e=>{
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if(!el){ tip.style.display='none'; return; }
+  tip.textContent = el.dataset.tip; tip.style.display='block';
+  const w = tip.offsetWidth; tip.style.left = Math.min(window.innerWidth-w-8, Math.max(8, e.clientX-w/2))+'px'; tip.style.top = (e.clientY-34<4 ? e.clientY+18 : e.clientY-34)+'px';
+});
+
+/* ===================== cloud sync (same Supabase project and login as Life Tracker) ===================== */
+const SUPA_URL = 'https://lhpriysnnnyuyrdlstdm.supabase.co';
+const SUPA_KEY = 'sb_publishable_9Eke6ShVrrBelVuduK4Qhw_2O4uTMbt';
+const TABLE = 'goals_data';
+const SETUP_SQL = `create table if not exists public.goals_data (
+  user_id uuid primary key references auth.users on delete cascade,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.goals_data enable row level security;
+create policy "own goals select" on public.goals_data for select to authenticated using (auth.uid() = user_id);
+create policy "own goals insert" on public.goals_data for insert to authenticated with check (auth.uid() = user_id);
+create policy "own goals update" on public.goals_data for update to authenticated using (auth.uid() = user_id) with check (auth.uid() = user_id);
+revoke all on public.goals_data from anon;
+grant select, insert, update on public.goals_data to authenticated;
+alter publication supabase_realtime add table public.goals_data;`;
+const supa = window.supabase ? window.supabase.createClient(SUPA_URL, SUPA_KEY) : null;
+let session = null, syncStarted = false, dirty = false, pushTimer = null, lastStamp = null, channel = null, needSetup = false, syncNote = '';
+function setSync(state, msg){
+  const el = $('#syncDot'); el.className = 'sync '+state;
+  el.textContent = {synced:'● synced', syncing:'↻ syncing', offline:'⚠ offline', local:'· local', setup:'· local (sync not set up)'}[state] || state;
+  el.title = msg||''; syncNote = msg||'';
+}
+const missingTable = err => err && (err.code==='PGRST205' || err.code==='42P01' || /goals_data/.test(err.message||''));
+function scheduleSync(){ if(!session || !supa || needSetup) return; dirty = true; setSync('syncing'); clearTimeout(pushTimer); pushTimer = setTimeout(pushNow, 1200); }
+async function pushNow(){
+  if(!session || !dirty) return;
+  const stamp = new Date().toISOString();
+  const {error} = await supa.from(TABLE).upsert({user_id: session.user.id, data: db, updated_at: stamp});
+  if(error){ setSync('offline', error.message); return; }
+  dirty = false; lastStamp = stamp; setSync('synced');
+}
+window.addEventListener('online', ()=>{ if(dirty) pushNow(); });
+async function loadLifeTracker(){
+  try{ const {data:row} = await supa.from('tracker_data').select('data').maybeSingle(); // read-only
+    if(row && row.data && row.data.items){ ltdb = row.data; render(); } }catch(e){}
+}
+async function initialSync(){
+  setSync('syncing');
+  const uidv = session.user.id;
+  loadLifeTracker();
+  const {data:row, error} = await supa.from(TABLE).select('data,updated_at').maybeSingle();
+  if(error){
+    if(missingTable(error)){ needSetup = true; setSync('setup', 'Signed in, but the cloud table for goals has not been created yet. Data stays in this browser until it is.'); }
+    else setSync('offline', error.message);
+    return;
+  }
+  needSetup = false;
+  if(row && row.data && (row.data.goals||[]).length + (row.data.areas||[]).length > 0){
+    db = migrate(row.data); db.owner = uidv; lastStamp = row.updated_at; saveLocalOnly(); setSync('synced'); render();
+  } else {
+    if(db.owner && db.owner !== uidv){ db = migrate({}); saveLocalOnly(); }
+    db.owner = uidv; dirty = true; await pushNow(); render();
+  }
+  if(channel) supa.removeChannel(channel);
+  channel = supa.channel('goals-sync').on('postgres_changes', {event:'*', schema:'public', table:TABLE, filter:`user_id=eq.${uidv}`}, payload=>{
+    const r = payload.new; if(!r || !r.data || r.updated_at===lastStamp || dirty) return;
+    db = migrate(r.data); lastStamp = r.updated_at; saveLocalOnly(); if(!$('#dlg').open) render(); toast('⇣ Updated from another device');
+  }).subscribe();
+}
+
+/* ===================== go ===================== */
+if(location.protocol==='file:' || !/github\.io$/.test(location.hostname)) $('#ltLink').href = 'https://colinrbates.github.io/life-tracker/';
+const h0 = location.hash.slice(1); if(TABS.some(([k])=>k===h0)) tab = h0;
+render(); setSync('local');
+if(supa){
+  const onSess = s => { session = s; if(s && !syncStarted){ syncStarted = true; initialSync(); } };
+  supa.auth.onAuthStateChange((event, s)=>{ onSess(s); if(event==='SIGNED_OUT'){ syncStarted = false; needSetup = false; setSync('local'); } });
+  supa.auth.getSession().then(({data:{session:s}})=>onSess(s));
+}
+</script>
+</body>
+</html>
